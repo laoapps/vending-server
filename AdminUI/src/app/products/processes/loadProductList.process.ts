@@ -1,4 +1,3 @@
-import axios from "axios";
 import { IApp } from "src/app/models/app.model";
 import { IENMessage } from "src/app/models/base.model";
 import { ApiService } from "src/app/services/api.service";
@@ -119,19 +118,11 @@ export class LoadProductListProcess {
     private LoadStorage(): Promise<any> {
         return new Promise<any> (async (resolve, reject) => {
             try {
-
-                let run = await this.cashingService.get(IApp.cashing);
-                if (run == undefined || run == null) {
-                    this.storage = [];
-                    await this.cashingService.set(IApp.cashing, []);
-                    return resolve(IENMessage.success);
-                }
-                const parse = JSON.parse(run);
-                this.storage = parse.v;
+                this.storage = [];
+                await this.cashingService.remove(IApp.cashing);
                 resolve(IENMessage.success);
-                
             } catch (error) {
-                resolve(error.message);
+                resolve(IENMessage.success);
             }
         });
     }
@@ -139,52 +130,13 @@ export class LoadProductListProcess {
     private LoadStorageImage(): Promise<any> {
         return new Promise<any> (async (resolve, reject) => {
             try {
-
-                this.lists.filter(list => {
-                    this.storage.find((cash, cash_index) => {
-                        if (list.image == cash.name) {
-                            list.imageurl = cash.name;
-                            list.image = cash.file;
-                        }
-                    });
-                });
-
-                const data = this.lists.filter(item => item.image != undefined && item.image != undefined && item.image.substring(0,4) == 'data');
-                const nodata = this.lists.filter(item => item.image != undefined && item.image.substring(0,4) != 'data');
-
-                if (nodata != undefined && nodata.length > 0)
-                {
-                    for(let i = 0; i < nodata.length; i++) {
-                        
-                        if (nodata[i].image != "") {
-                            console.log(`receive image new`);
-
-                            const url = `${this.filemanagerURL}${nodata[i].image}`;
-                            const run = await axios({
-                                method: 'GET',
-                                url: url,
-                                responseType: 'blob'
-                            });
-                            let file = await this.apiService.convertBlobToBase64(run.data);
-        
-                            const obj = {
-                                name: nodata[i].image,
-                                file: file
-                            }
-        
-                            nodata[i].imageurl = this.lists[i].image;
-                            nodata[i].image = file;
-                            this.storage.push(obj);
-                        }
-                    }
-                    data.push(...nodata);
+                for (const list of this.lists) {
+                    const name = String(list?.image || '');
+                    if (!name || name.startsWith('data:') || name.startsWith('http')) continue;
+                    list.imageurl = name;
+                    list.image = `${this.filemanagerURL}${name}`;
                 }
-
-                this.lists = data;
-                await this.cashingService.set(IApp.cashing, this.storage);
-
                 resolve(IENMessage.success);
-                
             } catch (error) {
                 resolve(error.message);
             }

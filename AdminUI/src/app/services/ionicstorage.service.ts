@@ -14,8 +14,16 @@ export class IonicstorageService {
     const storage = await this.storage.create();
     this.dbStorage = storage;
   }
-  set(k:string,v:any,dbname=''){
-    return this.dbStorage?.set(dbname+k,JSON.stringify({v,d:new Date()}));
+  async set(k:string,v:any,dbname=''){
+    try {
+      return await this.dbStorage?.set(dbname+k,JSON.stringify({v,d:new Date()}));
+    } catch (error) {
+      const msg = String((error as any)?.message || error || '');
+      if (/quota/i.test(msg)) {
+        try { await this.dbStorage?.remove(dbname+k); } catch {}
+      }
+      return null;
+    }
   }
 
 
